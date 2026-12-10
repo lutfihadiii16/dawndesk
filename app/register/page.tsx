@@ -8,76 +8,70 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [error, setError] = useState("");
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
-
     if (password !== confirmPassword) {
-      alert("Password dan konfirmasi password belum sama!");
+      setError("Password dan konfirmasi password tidak sama");
       return;
     }
-
-    alert(`Akun terdaftar untuk: ${username} (${email})`);
+    setError("");
+    alert(`Daftar untuk: ${username} (${email})`);
   };
 
-  return (
-    <div
-      className="min-h-screen w-full text-white flex flex-col"
-      style={{
-        background:
-          "radial-gradient(ellipse 75% 65% at 50% 42%, #0F2344 0%, #08152B 58%, #050D1C 100%)",
-      }}
-    >
-      {/* Top Bar */}
-      <header className="relative w-full border-b border-[#162B4D] flex items-center justify-between pr-6 sm:pr-10">
-        <div className="relative px-5 sm:px-7 py-2.5">
-          <Link href="/" className="inline-flex items-center">
-            <img
-              src="/logo-dawndesk.png"
-              alt="Dawndesk"
-              className="h-11 w-auto object-contain"
-            />
-          </Link>
-          <span className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-[#00E5FF]" />
-        </div>
+  const inputClass =
+    "w-full h-12 rounded-md border border-[#00B8E6] bg-[#111827] px-5 text-[13px] text-white placeholder-[#8A97AB] focus:border-[#00D4FF] focus:outline-none transition";
 
-        <nav className="flex items-center gap-5">
+  return (
+    <div className="min-h-screen w-full text-white flex flex-col bg-[#060B14]">
+      {/* Top Bar */}
+      <header className="w-full bg-[#060B14] border-b border-[#12294D] flex items-center justify-between pl-4 pr-6 sm:pr-20 py-2">
+        <Link href="/" className="inline-flex items-center">
+          <img
+            src="/logo-dawndesk.png"
+            alt="Dawndesk"
+            className="h-14 w-auto object-contain"
+          />
+        </Link>
+
+        <nav className="flex items-center gap-6">
           <Link
             href="/login"
-            className="text-[11px] font-bold tracking-[0.08em] text-white uppercase hover:text-[#00E5FF] transition"
+            className="text-[13px] font-bold text-white hover:text-[#00D4FF] transition"
           >
-            LOGIN
+            Masuk
           </Link>
           <Link
             href="/register"
-            className="rounded-md bg-[#2563EB] px-4 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white uppercase hover:bg-blue-500 transition"
+            className="rounded-full bg-[#00D4FF] px-5 py-2.5 text-[13px] font-bold text-[#051020] hover:bg-[#22DBFF] transition"
           >
-            DAFTAR
+            Daftar Sekarang
           </Link>
         </nav>
       </header>
 
       {/* Main Register Area */}
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[490px]">
-          <div className="mb-5">
-            <h1 className="text-[28px] sm:text-[30px] font-bold leading-tight tracking-[-0.01em] text-white">
+      <main className="flex-1 flex items-start justify-center px-4 pt-20 sm:pt-36 pb-12">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-8">
+            <h1 className="text-[30px] sm:text-[32px] font-bold leading-tight text-white">
               Daftar ke Dawndesk
             </h1>
-            <p className="mt-1 text-[11px] sm:text-[12px] text-[#9FB0C7]">
-              Buat akun baru untuk mengelola tim dan turnamen Mobile Legends
+            <p className="text-[12px] sm:text-[13px] text-[#9FB0C7] leading-tight">
+              Buat akun untuk mulai mengelola turnamen Mobile Legends.
             </p>
           </div>
 
-          <form onSubmit={handleRegister} className="space-y-4">
+          <form onSubmit={handleRegister}>
             <input
               type="text"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username atau nickname tim"
-              className="w-full rounded-[6px] border border-[#1E3B63] bg-[#091830]/90 px-4 py-3.5 text-[12px] sm:text-[13px] text-white placeholder-[#768BA6] focus:border-[#00E5FF] focus:outline-none transition"
+              placeholder="Username"
+              className={inputClass}
             />
 
             <input
@@ -86,55 +80,56 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
-              className="w-full rounded-[6px] border border-[#1E3B63] bg-[#091830]/90 px-4 py-3.5 text-[12px] sm:text-[13px] text-white placeholder-[#768BA6] focus:border-[#00E5FF] focus:outline-none transition"
+              className={`mt-[22px] ${inputClass}`}
             />
 
             <input
               type="password"
               required
-              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full rounded-[6px] border border-[#1E3B63] bg-[#091830]/90 px-4 py-3.5 text-[12px] sm:text-[13px] text-white placeholder-[#768BA6] focus:border-[#00E5FF] focus:outline-none transition"
+              className={`mt-[22px] ${inputClass}`}
             />
 
             <input
               type="password"
               required
-              minLength={6}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Konfirmasi password"
-              className="w-full rounded-[6px] border border-[#1E3B63] bg-[#091830]/90 px-4 py-3.5 text-[12px] sm:text-[13px] text-white placeholder-[#768BA6] focus:border-[#00E5FF] focus:outline-none transition"
+              placeholder="Konfirmasi Password"
+              className={`mt-[22px] ${inputClass}`}
             />
 
-            <div className="flex items-center justify-between pt-0.5 text-[11px]">
-              <label className="inline-flex items-center gap-2 text-[#D5E1F0] cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  required
-                  checked={agreeTerms}
-                  onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded-[2px] border border-[#8FA4BF] bg-white accent-[#00E5FF] cursor-pointer"
-                />
-                <span>Saya setuju dengan aturan turnamen DawnDesk</span>
-              </label>
+            {error && <p className="mt-2 text-[12px] text-red-400">{error}</p>}
 
-              <Link
-                href="/login"
-                className="font-medium text-[#00A8E8] hover:text-[#00E5FF] transition"
-              >
-                Sudah punya akun?
-              </Link>
-            </div>
+            <label className="mt-3 inline-flex items-center gap-2 text-[12px] text-white cursor-pointer select-none">
+              <input
+                type="checkbox"
+                required
+                checked={agree}
+                onChange={(e) => setAgree(e.target.checked)}
+                className="h-4 w-4 rounded-[3px] accent-white cursor-pointer"
+              />
+              <span>Saya menyetujui Syarat &amp; Ketentuan Dawndesk</span>
+            </label>
 
             <button
               type="submit"
-              className="mt-2 w-full rounded-[6px] bg-[#00E5FF] py-3.5 text-[12px] sm:text-[13px] font-bold tracking-[0.08em] text-[#051020] uppercase hover:bg-[#22E8FF] transition cursor-pointer"
+              className="mt-4 w-full h-12 rounded-full bg-[#00D4FF] text-[16px] font-bold text-[#051020] uppercase hover:bg-[#22DBFF] transition cursor-pointer"
             >
               DAFTAR
             </button>
+
+            <p className="mt-5 text-center text-[12px] text-[#9FB0C7]">
+              Sudah punya akun?{" "}
+              <Link
+                href="/login"
+                className="font-bold text-[#00D4FF] hover:text-[#5CE8FF] transition"
+              >
+                Login
+              </Link>
+            </p>
           </form>
         </div>
       </main>
