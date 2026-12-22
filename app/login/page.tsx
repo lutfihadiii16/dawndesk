@@ -1,16 +1,73 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
-export default function LoginPage() {
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") || "/dashboard";
+
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberDevice, setRememberDevice] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const supabase = createClient();
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    alert(`Login untuk: ${identifier}`);
+    setErrorMsg(null);
+    setLoading(true);
+
+    try {
+      let emailToLogin = identifier.trim();
+
+      if (!emailToLogin.includes("@")) {
+        const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
+          "get_email_by_username",
+          { p_username: emailToLogin }
+        );
+
+        if (rpcError || !resolvedEmail) {
+          setErrorMsg(
+            "Username tidak ditemukan. Coba masuk menggunakan alamat email."
+          );
+          setLoading(false);
+          return;
+        }
+
+        emailToLogin = resolvedEmail;
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: emailToLogin,
+        password,
+      });
+
+      if (error) {
+        if (error.message.includes("Invalid login credentials")) {
+          setErrorMsg("Email/username atau password salah.");
+        } else if (error.message.includes("Email not confirmed")) {
+          setErrorMsg(
+            "Email belum diverifikasi. Cek kotak masuk email kamu terlebih dahulu."
+          );
+        } else {
+          setErrorMsg(error.message);
+        }
+        setLoading(false);
+        return;
+      }
+
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setErrorMsg("Terjadi kesalahan jaringan. Silakan coba lagi.");
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -56,10 +113,17 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {errorMsg && (
+            <div className="mb-5 rounded-md border border-red-500/50 bg-red-500/10 px-4 py-3 text-[12px] text-red-300">
+              {errorMsg}
+            </div>
+          )}
+
           <form onSubmit={handleLogin}>
             <input
               type="text"
               required
+              disabled={loading}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="Username atau email"
@@ -69,6 +133,7 @@ export default function LoginPage() {
             <input
               type="password"
               required
+              disabled={loading}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
@@ -96,9 +161,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="mt-6 w-full h-12 rounded-full bg-[#00D4FF] text-[16px] font-bold text-[#051020] uppercase hover:bg-[#22DBFF] transition cursor-pointer"
+              disabled={loading}
+              className="mt-6 w-full h-12 rounded-full bg-[#00D4FF] text-[16px] font-bold text-[#051020] uppercase hover:bg-[#22DBFF] disabled:opacity-60 transition cursor-pointer"
             >
-              LOGIN
+              {loading ? "MEMPROSES..." : "LOGIN"}
             </button>
 
             <p className="mt-5 text-center text-[12px] text-[#9FB0C7]">
@@ -114,5 +180,19 @@ export default function LoginPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full bg-[#060B14] text-white flex items-center justify-center text-sm text-[#9FB0C7]">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

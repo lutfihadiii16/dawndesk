@@ -1,24 +1,97 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const supabase = createClient();
+
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agree, setAgree] = useState(false);
-  const [error, setError] = useState("");
 
-  const handleRegister = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      setError("Password dan konfirmasi password tidak sama");
+    setError("");
+    setSuccessMsg("");
+
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (cleanUsername.length < 3) {
+      setError("Username minimal 3 karakter.");
       return;
     }
-    setError("");
-    alert(`Daftar untuk: ${username} (${email})`);
+
+    if (password.length < 6) {
+      setError("Password minimal 6 karakter.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Password dan konfirmasi password tidak sama.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data: existingUser } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", cleanUsername)
+        .maybeSingle();
+
+      if (existingUser) {
+        setError("Username sudah digunakan. Silakan pilih username lain.");
+        setLoading(false);
+        return;
+      }
+
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          data: {
+            username: cleanUsername,
+            full_name: username.trim(),
+          },
+        },
+      });
+
+      if (signUpError) {
+        if (signUpError.message.includes("User already registered")) {
+          setError("Email ini sudah terdaftar. Silakan langsung masuk.");
+        } else {
+          setError(signUpError.message);
+        }
+        setLoading(false);
+        return;
+      }
+
+      if (data.session) {
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      setSuccessMsg(
+        "Pendaftaran berhasil! Silakan cek kotak masuk email kamu untuk memverifikasi akun sebelum login."
+      );
+      setLoading(false);
+    } catch {
+      setError("Terjadi kesalahan jaringan. Silakan coba lagi.");
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -64,10 +137,17 @@ export default function RegisterPage() {
             </p>
           </div>
 
+          {successMsg && (
+            <div className="mb-5 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-[12px] text-emerald-300">
+              {successMsg}
+            </div>
+          )}
+
           <form onSubmit={handleRegister}>
             <input
               type="text"
               required
+              disabled={loading}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Username"
@@ -77,6 +157,7 @@ export default function RegisterPage() {
             <input
               type="email"
               required
+              disabled={loading}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
@@ -86,6 +167,7 @@ export default function RegisterPage() {
             <input
               type="password"
               required
+              disabled={loading}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
@@ -95,6 +177,7 @@ export default function RegisterPage() {
             <input
               type="password"
               required
+              disabled={loading}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Konfirmasi Password"
@@ -116,9 +199,10 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="mt-4 w-full h-12 rounded-full bg-[#00D4FF] text-[16px] font-bold text-[#051020] uppercase hover:bg-[#22DBFF] transition cursor-pointer"
+              disabled={loading}
+              className="mt-4 w-full h-12 rounded-full bg-[#00D4FF] text-[16px] font-bold text-[#051020] uppercase hover:bg-[#22DBFF] disabled:opacity-60 transition cursor-pointer"
             >
-              DAFTAR
+              {loading ? "MEMPROSES..." : "DAFTAR"}
             </button>
 
             <p className="mt-5 text-center text-[12px] text-[#9FB0C7]">
