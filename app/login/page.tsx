@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const rawNext = searchParams.get("next");
+  const nextPath =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : "/dashboard";
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -16,14 +19,13 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const supabase = createClient();
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setLoading(true);
 
     try {
+      const supabase = createClient();
       let emailToLogin = identifier.trim();
 
       if (!emailToLogin.includes("@")) {
@@ -62,8 +64,7 @@ function LoginForm() {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      window.location.href = nextPath;
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan. Silakan coba lagi.");
       setLoading(false);
