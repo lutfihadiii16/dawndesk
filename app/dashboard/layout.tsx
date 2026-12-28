@@ -1,14 +1,35 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
 import DashboardSidebar from "@/components/DashboardSidebar";
 import AdminProfileMenu from "@/components/AdminProfileMenu";
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+function DashboardSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#070C16] text-white">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1440px]">
+        <div className="hidden w-[240px] shrink-0 border-r border-slate-800/80 bg-[#080F1D]/80 md:block" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-[72px] items-center justify-between border-b border-slate-800/80 bg-[#080F1D]/80 px-6">
+            <div className="h-10 w-full max-w-[440px] animate-pulse rounded-xl bg-[#0E1626]" />
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="h-10 w-10 animate-pulse rounded-xl bg-[#0E1626]" />
+              <div className="h-10 w-36 animate-pulse rounded-xl bg-[#0E1626]" />
+            </div>
+          </div>
+          <main className="flex-1 p-6">
+            <div className="space-y-4">
+              <div className="h-8 w-64 animate-pulse rounded-lg bg-[#0E1626]" />
+              <div className="h-28 w-full animate-pulse rounded-2xl bg-[#0E1626]" />
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function DashboardShell({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
@@ -117,5 +138,17 @@ export default async function DashboardLayout({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardShell>{children}</DashboardShell>
+    </Suspense>
   );
 }
