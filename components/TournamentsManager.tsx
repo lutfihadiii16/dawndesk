@@ -121,10 +121,14 @@ function formatPrize(prize: string | null): string {
 export default function TournamentsManager({
   tournaments,
   currentUserId,
+  pendingCountsByTournament = {},
+  pendingScoreCountsByTournament = {},
   loadError,
 }: {
   tournaments: TournamentRow[];
   currentUserId: string;
+  pendingCountsByTournament?: Record<string, number>;
+  pendingScoreCountsByTournament?: Record<string, number>;
   loadError: string | null;
 }) {
   const [search, setSearch] = useState("");
@@ -136,7 +140,7 @@ export default function TournamentsManager({
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{
-    type: "success" | "error" | "info";
+    type: "success" | "error";
     text: string;
   } | null>(null);
 
@@ -167,6 +171,24 @@ export default function TournamentsManager({
     [tournaments]
   );
 
+  const totalPendingCount = useMemo(
+    () =>
+      Object.values(pendingCountsByTournament).reduce(
+        (sum, count) => sum + count,
+        0
+      ),
+    [pendingCountsByTournament]
+  );
+
+  const totalPendingScoreCount = useMemo(
+    () =>
+      Object.values(pendingScoreCountsByTournament).reduce(
+        (sum, count) => sum + count,
+        0
+      ),
+    [pendingScoreCountsByTournament]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tournaments.filter((t) => {
@@ -178,13 +200,6 @@ export default function TournamentsManager({
       return matchStatus && matchSearch;
     });
   }, [tournaments, search, statusFilter]);
-
-  function notifyNextStage(label: string) {
-    setToast({
-      type: "info",
-      text: `Halaman "${label}" akan disambung di tahap berikutnya.`,
-    });
-  }
 
   async function handleCloseRegistration(t: TournamentRow) {
     setTogglingId(t.id);
@@ -222,15 +237,12 @@ export default function TournamentsManager({
 
   return (
     <div className="space-y-5">
-      {/* Toast Feedback */}
       {toast && (
         <div
           className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[13px] ${
             toast.type === "success"
               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-              : toast.type === "error"
-                ? "border-red-500/35 bg-red-500/10 text-red-300"
-                : "border-cyan-500/35 bg-cyan-500/10 text-cyan-200"
+              : "border-red-500/35 bg-red-500/10 text-red-300"
           }`}
         >
           <span>{toast.text}</span>
@@ -250,7 +262,6 @@ export default function TournamentsManager({
         </div>
       )}
 
-      {/* 3 Kartu Statistik */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex items-start justify-between rounded-2xl border border-slate-800 bg-[#0E1626] px-5 py-4">
           <div>
@@ -285,14 +296,17 @@ export default function TournamentsManager({
           </span>
         </div>
 
-        <div className="flex items-start justify-between rounded-2xl border border-slate-800 bg-[#0E1626] px-5 py-4">
+        <Link
+          href="/dashboard/verifications"
+          className="flex items-start justify-between rounded-2xl border border-slate-800 bg-[#0E1626] px-5 py-4 transition hover:border-amber-500/40"
+        >
           <div>
             <p className="text-[12.5px] font-medium text-slate-400">
               Perlu Verifikasi Tim
             </p>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[30px] font-bold leading-none tabular-nums text-[#F59E0B]">
-                0
+                {totalPendingCount}
               </span>
               <span className="text-[12.5px] text-slate-400">Tim</span>
             </div>
@@ -317,16 +331,19 @@ export default function TournamentsManager({
               />
             </svg>
           </span>
-        </div>
+        </Link>
 
-        <div className="flex items-start justify-between rounded-2xl border border-slate-800 bg-[#0E1626] px-5 py-4">
+        <Link
+          href="/dashboard/scores"
+          className="flex items-start justify-between rounded-2xl border border-slate-800 bg-[#0E1626] px-5 py-4 transition hover:border-emerald-500/40"
+        >
           <div>
             <p className="text-[12.5px] font-medium text-slate-400">
               Skor Menunggu Validasi
             </p>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[30px] font-bold leading-none tabular-nums text-emerald-400">
-                0
+                {totalPendingScoreCount}
               </span>
               <span className="text-[12.5px] text-slate-400">Match</span>
             </div>
@@ -347,10 +364,9 @@ export default function TournamentsManager({
               <circle cx="12" cy="12" r="9" />
             </svg>
           </span>
-        </div>
+        </Link>
       </section>
 
-      {/* Toolbar Aksi & Filter */}
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-3 border-b border-slate-800/70 pb-4 sm:flex-row sm:items-center">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -441,7 +457,6 @@ export default function TournamentsManager({
           </Link>
         </div>
 
-        {/* Daftar Kartu Turnamen */}
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-700/80 bg-[#0E1626]/60 px-6 py-16 text-center">
             <h3 className="text-[16px] font-semibold text-white">
@@ -469,6 +484,9 @@ export default function TournamentsManager({
               const statusInfo = STATUS_META[t.status] ?? STATUS_META.draft;
               const isOwner = t.organizer_id === currentUserId;
               const isToggling = togglingId === t.id;
+              const pendingCount = pendingCountsByTournament[t.id] ?? 0;
+              const pendingScoreCount =
+                pendingScoreCountsByTournament[t.id] ?? 0;
               const hasWorkflowButtons =
                 t.status === "open" ||
                 t.status === "closed" ||
@@ -480,7 +498,6 @@ export default function TournamentsManager({
                   key={t.id}
                   className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-800 bg-[#0E1626] p-5 transition hover:border-slate-700 xl:flex-row xl:items-center"
                 >
-                  {/* Info Kiri */}
                   <div className="flex min-w-0 items-start gap-4">
                     {t.banner_url ? (
                       <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-700/80 bg-[#081224] sm:block">
@@ -513,7 +530,6 @@ export default function TournamentsManager({
                     )}
 
                     <div className="min-w-0 flex-1">
-                      {/* Status & Slug */}
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo.badgeClass}`}
@@ -528,12 +544,10 @@ export default function TournamentsManager({
                         </span>
                       </div>
 
-                      {/* Judul Turnamen */}
                       <h3 className="mt-1.5 truncate text-[19px] font-bold tracking-tight text-white">
                         {t.title}
                       </h3>
 
-                      {/* Chip Format & Mode */}
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         <span className="rounded-md border border-slate-700/70 bg-[#080F1D] px-2 py-0.5 text-[11.5px] font-medium text-slate-300">
                           Single Elimination
@@ -549,7 +563,6 @@ export default function TournamentsManager({
                         </span>
                       </div>
 
-                      {/* Jadwal, Biaya, Hadiah */}
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-400">
                         <span className="inline-flex items-center gap-1.5">
                           <svg
@@ -605,17 +618,19 @@ export default function TournamentsManager({
                     </div>
                   </div>
 
-                  {/* Aksi Kanan */}
                   <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3.5 xl:justify-end xl:border-t-0 xl:pt-0">
                     {t.status === "open" && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => notifyNextStage("Verifikasi Tim")}
-                          className="cursor-pointer whitespace-nowrap rounded-lg border border-[#00DCFF]/45 bg-[#00DCFF]/10 px-3.5 py-2 text-[12px] font-semibold text-[#00DCFF] transition hover:bg-[#00DCFF]/20"
+                        <Link
+                          href={`/dashboard/verifications?tournamentId=${t.id}`}
+                          className={`whitespace-nowrap rounded-lg border px-3.5 py-2 text-[12px] font-semibold transition ${
+                            pendingCount > 0
+                              ? "border-amber-500/50 bg-amber-500/15 text-[#F59E0B] hover:bg-amber-500/25"
+                              : "border-[#00DCFF]/45 bg-[#00DCFF]/10 text-[#00DCFF] hover:bg-[#00DCFF]/20"
+                          }`}
                         >
-                          Verifikasi Tim (0)
-                        </button>
+                          Verifikasi Tim ({pendingCount})
+                        </Link>
                         {isOwner && (
                           <button
                             type="button"
@@ -631,52 +646,49 @@ export default function TournamentsManager({
 
                     {t.status === "closed" && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => notifyNextStage("Verifikasi Tim")}
-                          className="cursor-pointer whitespace-nowrap rounded-lg border border-[#00DCFF]/45 bg-[#00DCFF]/10 px-3.5 py-2 text-[12px] font-semibold text-[#00DCFF] transition hover:bg-[#00DCFF]/20"
+                        <Link
+                          href={`/dashboard/verifications?tournamentId=${t.id}`}
+                          className={`whitespace-nowrap rounded-lg border px-3.5 py-2 text-[12px] font-semibold transition ${
+                            pendingCount > 0
+                              ? "border-amber-500/50 bg-amber-500/15 text-[#F59E0B] hover:bg-amber-500/25"
+                              : "border-[#00DCFF]/45 bg-[#00DCFF]/10 text-[#00DCFF] hover:bg-[#00DCFF]/20"
+                          }`}
                         >
-                          Verifikasi Tim (0)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            notifyNextStage("Atur Bracket & Jadwal")
-                          }
-                          className="cursor-pointer whitespace-nowrap rounded-lg bg-[#00DCFF] px-3.5 py-2 text-[12px] font-bold text-[#06111F] transition hover:bg-cyan-300"
+                          Verifikasi Tim ({pendingCount})
+                        </Link>
+                        <Link
+                          href={`/dashboard/schedule?tournamentId=${t.id}`}
+                          className="whitespace-nowrap rounded-lg bg-[#00DCFF] px-3.5 py-2 text-[12px] font-bold text-[#06111F] transition hover:bg-cyan-300"
                         >
                           Atur Bracket &amp; Jadwal
-                        </button>
+                        </Link>
                       </>
                     )}
 
                     {t.status === "ongoing" && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => notifyNextStage("Validasi Skor")}
-                          className="cursor-pointer whitespace-nowrap rounded-lg bg-[#00DCFF] px-3.5 py-2 text-[12px] font-bold text-[#06111F] transition hover:bg-cyan-300"
+                        <Link
+                          href={`/dashboard/scores?tournamentId=${t.id}`}
+                          className="whitespace-nowrap rounded-lg bg-[#00DCFF] px-3.5 py-2 text-[12px] font-bold text-[#06111F] transition hover:bg-cyan-300"
                         >
-                          Validasi Skor (0)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => notifyNextStage("Lihat Bracket")}
-                          className="cursor-pointer whitespace-nowrap rounded-lg border border-slate-700 bg-[#131C30] px-3.5 py-2 text-[12px] font-semibold text-slate-200 transition hover:border-slate-500"
+                          Validasi Skor ({pendingScoreCount})
+                        </Link>
+                        <Link
+                          href={`/dashboard/schedule?tournamentId=${t.id}`}
+                          className="whitespace-nowrap rounded-lg border border-slate-700 bg-[#131C30] px-3.5 py-2 text-[12px] font-semibold text-slate-200 transition hover:border-slate-500"
                         >
                           Lihat Bracket
-                        </button>
+                        </Link>
                       </>
                     )}
 
                     {t.status === "completed" && (
-                      <button
-                        type="button"
-                        onClick={() => notifyNextStage("Hasil Akhir")}
-                        className="cursor-pointer whitespace-nowrap rounded-lg border border-slate-700 bg-[#131C30] px-3.5 py-2 text-[12px] font-semibold text-slate-200 transition hover:border-slate-500"
+                      <Link
+                        href={`/dashboard/scores?tournamentId=${t.id}`}
+                        className="whitespace-nowrap rounded-lg border border-slate-700 bg-[#131C30] px-3.5 py-2 text-[12px] font-semibold text-slate-200 transition hover:border-slate-500"
                       >
                         Lihat Hasil Akhir
-                      </button>
+                      </Link>
                     )}
 
                     {hasWorkflowButtons && isOwner && (
@@ -712,7 +724,6 @@ export default function TournamentsManager({
         )}
       </section>
 
-      {/* Modal Konfirmasi Hapus */}
       {deleteTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
